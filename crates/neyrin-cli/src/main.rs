@@ -1,43 +1,49 @@
 use std::env;
 use std::fs;
-use vault_core::frontmatter::split_frontmatter;
+use std::process;
 
-/*
-cargo run -p neyrin-cli -- C:\Code Files\Neyrin\subject.md
-cargo run -p neyrin-cli -- "C:\Code Files\Neyrin\subject.md"
-*/
+use vault_core::{Split, parse_yaml, split_frontmatter};
+
 fn main() {
     let Some(path) = env::args().nth(1) else {
-        println!("Usage: neyrin-cli <path-to-note>");
-        return;
+        eprintln!("Usage: neyrin <path-to-note>");
+        process::exit(1);
     };
 
     let content = match fs::read_to_string(&path) {
         Ok(text) => text,
         Err(e) => {
-            println!("Error reading file '{}': {}", path, e);
-            return;
+            eprintln!("Error reading file '{path}': {e}");
+            process::exit(1);
         }
     };
-    /*
-
-    for (index, line) in content.lines().enumerate().take(5) {
-        println!("{}: {}", index + 1, line);
-    }
-    let total_lines = content.lines().count();
-
-    */
 
     match split_frontmatter(&content) {
-        (Some(fm), body) => {
+        Split::Valid {
+            frontmatter,
+            body,
+            line_ending,
+            has_bom,
+            ..
+        } => {
             println!(
-                "frontmatter: {} lines, body: {} lines",
-                fm.lines().count(),
+                "valid frontmatter: {} lines, body: {} lines (line_ending: {line_ending:?}, bom: {has_bom})",
+                frontmatter.lines().count(),
                 body.lines().count()
             );
+            match parse_yaml(frontmatter) {
+                Ok(parsed) => {
+                    let keys: Vec<&str> = parsed.keys().collect();
+                    println!("keys: {keys:?}");
+                }
+                Err(err) => {
+                    eprintln!("YAML error: {err}");
+                    process::exit(1);
+                }
+            }
         }
-        (None, _) => {
-            println!("no frontmatter");
-        }
+        Split::Missing => println!("no frontmatter"),
+        Split::BlankLineBefore => println!("blank line before frontmatter"),
+        Split::Unclosed => println!("unclosed frontmatter"),
     }
 }

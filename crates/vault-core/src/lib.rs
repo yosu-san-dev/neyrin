@@ -5,6 +5,10 @@
 //! the future Tauri desktop UI share the exact same engine.
 
 pub mod frontmatter;
+pub mod yaml;
+
+pub use frontmatter::{LineEnding, Split, split_frontmatter};
+pub use yaml::{Frontmatter, Value, YamlError, parse as parse_yaml};
 
 /// Returns the current `vault-core` crate version.
 #[must_use]

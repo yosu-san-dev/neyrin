@@ -3,7 +3,8 @@
 
 # Local environment overrides (never commit secrets or machine-specific paths)
 .env
-.env.local
+.env.*
+!.env.example
 
 # Local test vault copies (keep real/copied vaults out of this repo)
 test-vault/
