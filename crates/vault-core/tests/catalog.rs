@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use schema_engine::{default_schema, load_from_vault};
+use schema_engine::load_from_vault;
 use vault_core::{Catalog, scan_vault};
 
 fn sample_vault() -> PathBuf {
@@ -64,20 +64,26 @@ fn type_and_tag_usage_counts_match_sample_vault() {
     assert_eq!(tags.get("craft"), Some(&1));
     assert_eq!(tags.get("meta"), Some(&1));
     assert_eq!(tags.get("öğrenme"), Some(&1));
-    assert_eq!(tags.get("Rust"), Some(&1));
-    assert_eq!(tags.get("Vault-Core"), Some(&1));
+    assert_eq!(tags.get("rust"), Some(&1));
+    assert_eq!(tags.get("vault-core"), Some(&1));
     assert_eq!(tags.get("excalidraw"), Some(&1));
+}
+
+fn full_schema() -> schema_engine::Schema {
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples/full_schema.json");
+    schema_engine::load_from_path(&path).expect("samples/full_schema.json fixture should load")
 }
 
 #[test]
 fn undefined_tags_finds_missing_legend_tags_and_skips_protected_notes() {
     let catalog = sample_catalog();
-    let legend = default_schema();
+    let legend = full_schema();
 
     let undefined = catalog.undefined_tags(&legend);
     assert_eq!(undefined.get("öğrenme"), Some(&1));
-    assert_eq!(undefined.get("Rust"), Some(&1));
-    assert_eq!(undefined.get("Vault-Core"), Some(&1));
+    assert_eq!(undefined.get("rust"), Some(&1));
+    assert_eq!(undefined.get("vault-core"), Some(&1));
 
     // Defined tags are not flagged
     assert!(!undefined.contains_key("code"));

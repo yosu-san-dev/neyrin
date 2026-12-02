@@ -47,10 +47,25 @@ pub fn rule_for(path: impl AsRef<Path>, schema: &Schema) -> Option<&FolderRule> 
     }
 }
 
-/// Returns the effective [`FolderMode`] for `path` using nearest-parent
-/// inheritance, defaulting to [`FolderMode::Normal`] when no rule applies.
+/// Returns `true` if any segment of `path` starts with `.` (e.g. `.obsidian`,
+/// `.trash`, `.git/config`). Obsidian ignores these, so Neyrin does too.
+#[must_use]
+pub fn is_dot_path(path: impl AsRef<Path>) -> bool {
+    normalize_path(path)
+        .split('/')
+        .any(|segment| segment.starts_with('.'))
+}
+
+/// Returns the effective [`FolderMode`] for `path`.
+///
+/// Any path inside a dot-folder is always [`FolderMode::Hidden`], whatever the
+/// schema says. Otherwise the nearest-parent rule applies, defaulting to
+/// [`FolderMode::Normal`] when no rule matches.
 #[must_use]
 pub fn mode_for(path: impl AsRef<Path>, schema: &Schema) -> FolderMode {
+    if is_dot_path(&path) {
+        return FolderMode::Hidden;
+    }
     rule_for(path, schema).map_or(FolderMode::Normal, |rule| rule.mode)
 }
 

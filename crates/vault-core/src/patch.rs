@@ -45,6 +45,10 @@ pub fn remove_blank_lines_before(text: &str) -> String {
 /// using the note's own detected line ending (`\n` or `\r\n`).
 ///
 /// If the note does not have a valid frontmatter block, returns `text` unchanged.
+///
+/// `value` is inserted as raw YAML, without quoting. That is safe for the values
+/// the Doctor suggests today (empty or `[]`), but a value containing `: `, `#`,
+/// or a leading `[`/`{` would change the YAML's meaning. Quote it before calling.
 #[must_use]
 pub fn add_key(text: &str, key: &str, value: &str) -> String {
     let Split::Valid {

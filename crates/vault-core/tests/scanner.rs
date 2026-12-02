@@ -86,3 +86,49 @@ fn marks_read_only_and_excluded_notes_as_protected() {
         .unwrap();
     assert!(!normal.protected);
 }
+
+#[test]
+fn skips_dot_folders_not_listed_in_the_schema() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let vault = dir.path();
+    for rel in [
+        "Note.md",
+        ".trash/Deleted.md",
+        ".git/notes.md",
+        "01 Projects/.cache/x.md",
+    ] {
+        let path = vault.join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, "---\ntype: note\n---\n").unwrap();
+    }
+
+    let mut schema = schema_engine::default_schema();
+    schema.folders.clear();
+    let scan = scan_vault(vault, &schema).unwrap();
+
+    let paths: Vec<&str> = scan.notes.iter().map(|n| n.rel_path.as_str()).collect();
+    assert_eq!(paths, vec!["Note.md"]);
+    assert_eq!(scan.other_files, 0);
+}
+
+#[test]
+fn records_symlinks_instead_of_dropping_them_silently() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let vault = dir.path();
+    std::fs::write(vault.join("Real.md"), "---\ntype: note\n---\n").unwrap();
+
+    #[cfg(unix)]
+    let linked = std::os::unix::fs::symlink(vault.join("Real.md"), vault.join("Link.md"));
+    #[cfg(windows)]
+    let linked = std::os::windows::fs::symlink_file(vault.join("Real.md"), vault.join("Link.md"));
+
+    // Creating symlinks on Windows needs Developer Mode or admin rights.
+    if linked.is_err() {
+        eprintln!("skipping: cannot create symlinks on this machine");
+        return;
+    }
+
+    let scan = scan_vault(vault, &schema_engine::default_schema()).unwrap();
+    assert_eq!(scan.notes.len(), 1);
+    assert_eq!(scan.skipped_symlinks, vec!["Link.md".to_owned()]);
+}

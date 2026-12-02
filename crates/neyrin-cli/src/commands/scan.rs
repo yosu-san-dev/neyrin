@@ -25,10 +25,10 @@ pub fn run(vault_path: &str) {
 
     let other_files = scan.other_files;
     let failures = scan.failures;
+    let skipped_symlinks = scan.skipped_symlinks;
     let catalog = Catalog::from_scan(vault_core::ScanResult {
         notes: scan.notes,
-        failures: Vec::new(),
-        other_files,
+        ..vault_core::ScanResult::default()
     });
 
     let mut valid = 0usize;
@@ -69,7 +69,7 @@ pub fn run(vault_path: &str) {
 
     println!("Vault: {vault_path}");
     if !from_vault {
-        println!("Schema: default (no .neyrin/schema.json found)");
+        println!("Schema: none (no .neyrin/schema.json found; only dot-folders are hidden)");
     }
     println!();
     println!("Notes:      {}", catalog.len());
@@ -78,6 +78,7 @@ pub fn run(vault_path: &str) {
     println!("  protected:           {protected}");
     println!("Other files: {other_files}");
     println!("Failures:    {}", failures.len());
+    println!("Symlinks skipped: {}", skipped_symlinks.len());
     println!();
     println!("By split kind:");
     println!("  valid:             {valid} (invalid YAML: {yaml_errors})");
@@ -108,11 +109,23 @@ pub fn run(vault_path: &str) {
         }
     }
 
+    print_skipped(&failures, &skipped_symlinks);
+}
+
+fn print_skipped(failures: &[vault_core::ScanFailure], skipped_symlinks: &[String]) {
     if !failures.is_empty() {
         println!();
         println!("Read failures:");
-        for failure in &failures {
+        for failure in failures {
             println!("  {}: {}", failure.rel_path, failure.error);
+        }
+    }
+
+    if !skipped_symlinks.is_empty() {
+        println!();
+        println!("Skipped symlinks (not followed):");
+        for path in skipped_symlinks {
+            println!("  {path}");
         }
     }
 }

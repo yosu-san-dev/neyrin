@@ -1,21 +1,35 @@
-//! Starting schema offered when a vault does not have `.neyrin/schema.json` yet.
+//! Starting schema used when a vault does not have `.neyrin/schema.json` yet.
 //!
-//! Instead of hardcoding every type and tag in Rust, the default rulebook lives
-//! in `samples/default.json` and is loaded through [`crate::loader::load_from_str`].
+//! It is deliberately empty: no types, no tags. Neyrin never invents rules for
+//! a vault; the user defines them. Only `.obsidian` and `.neyrin` are marked
+//! hidden (every dot-folder is also hidden automatically by `vault-core`).
+//!
+//! The full schema written for the author's own vault lives in
+//! `samples/full_schema.json` and is used only as a test fixture.
 
-use crate::loader::load_from_str;
-use crate::model::Schema;
+use std::collections::BTreeMap;
 
-/// Raw JSON of the bundled default schema (`samples/default.json`).
-pub const DEFAULT_SCHEMA_JSON: &str = include_str!("../../../samples/default.json");
+use crate::model::{FolderMode, FolderRule, Schema, TagTaxonomy};
+use crate::validate::CURRENT_VERSION;
 
-/// Parses and validates the bundled default [`Schema`] from `samples/default.json`.
-///
-/// # Panics
-///
-/// Panics if the bundled `samples/default.json` is invalid (verified by tests).
+/// Returns the minimal default [`Schema`]: current version, no types, no tags,
+/// and `.obsidian` / `.neyrin` hidden.
 #[must_use]
 pub fn default_schema() -> Schema {
-    load_from_str(DEFAULT_SCHEMA_JSON)
-        .expect("bundled samples/default.json must always be a valid schema")
+    let hidden = FolderRule {
+        mode: FolderMode::Hidden,
+        ..FolderRule::default()
+    };
+
+    Schema {
+        version: CURRENT_VERSION,
+        types: BTreeMap::new(),
+        tags: TagTaxonomy::default(),
+        folders: BTreeMap::from([
+            (".neyrin".to_owned(), hidden.clone()),
+            (".obsidian".to_owned(), hidden),
+        ]),
+        excluded_paths: Vec::new(),
+        plugin_keys: Vec::new(),
+    }
 }

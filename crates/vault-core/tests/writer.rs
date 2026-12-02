@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use schema_engine::{FolderMode, FolderRule, default_schema};
 use tempfile::TempDir;
-use vault_core::{VaultError, WriteOutcome, read_note, write_note, write_vault_file};
+use vault_core::{VaultError, WriteOutcome, read_note, write_generated_file, write_note};
 
 #[test]
 fn atomic_write_replaces_existing_file_and_leaves_no_temp_file() {
@@ -114,7 +114,7 @@ fn identical_content_does_not_rewrite_or_change_mtime() {
 }
 
 #[test]
-fn write_vault_file_creates_new_file_and_skips_when_unchanged() {
+fn write_generated_file_creates_new_file_and_skips_when_unchanged() {
     let dir = TempDir::new().expect("create temp vault");
     let vault = dir.path();
     let folder = vault.join("01 Projects");
@@ -123,7 +123,7 @@ fn write_vault_file_creates_new_file_and_skips_when_unchanged() {
     let schema = default_schema();
     let index_content = "---\ntype: index\n---\n";
 
-    let first = write_vault_file(
+    let first = write_generated_file(
         vault,
         "01 Projects/00 Projects Index.md",
         index_content,
@@ -132,7 +132,7 @@ fn write_vault_file_creates_new_file_and_skips_when_unchanged() {
     .expect("first write should create file");
     assert_eq!(first, WriteOutcome::Written);
 
-    let second = write_vault_file(
+    let second = write_generated_file(
         vault,
         "01 Projects/00 Projects Index.md",
         index_content,
@@ -140,4 +140,45 @@ fn write_vault_file_creates_new_file_and_skips_when_unchanged() {
     )
     .expect("second write should be unchanged");
     assert_eq!(second, WriteOutcome::Unchanged);
+}
+
+#[test]
+fn write_generated_file_replaces_generated_files_but_never_hand_written_ones() {
+    let dir = TempDir::new().expect("create temp vault");
+    let vault = dir.path();
+    fs::create_dir_all(vault.join("01 Projects")).unwrap();
+    let schema = default_schema();
+    let rel_path = "01 Projects/00 Projects Index.md";
+    let full_path = vault.join(rel_path);
+
+    // A previously generated file is replaced.
+    fs::write(&full_path, "---\ntype: index\ngenerated: true\n---\nold\n").unwrap();
+    let new_content = "---\ntype: index\ngenerated: true\n---\nnew\n";
+    let outcome = write_generated_file(vault, rel_path, new_content, &schema).unwrap();
+    assert_eq!(outcome, WriteOutcome::Written);
+    assert_eq!(fs::read_to_string(&full_path).unwrap(), new_content);
+
+    // Hand-written files are refused: no frontmatter, `generated: false`, or quoted "true".
+    for hand_written in [
+        "Just my notes.\n",
+        "---\ntype: index\ngenerated: false\n---\n",
+        "---\ntype: index\ngenerated: \"true\"\n---\n",
+    ] {
+        fs::write(&full_path, hand_written).unwrap();
+        let err = write_generated_file(vault, rel_path, new_content, &schema)
+            .expect_err("hand-written file must not be overwritten");
+        assert!(matches!(err, VaultError::NotGenerated { .. }));
+        assert_eq!(fs::read_to_string(&full_path).unwrap(), hand_written);
+    }
+}
+
+#[test]
+fn write_generated_file_refuses_dot_folders() {
+    let dir = TempDir::new().expect("create temp vault");
+    let vault = dir.path();
+    fs::create_dir_all(vault.join(".trash")).unwrap();
+
+    let err = write_generated_file(vault, ".trash/00 Index.md", "x", &default_schema())
+        .expect_err("dot-folders are hidden and never written");
+    assert!(matches!(err, VaultError::ProtectedPath { .. }));
 }

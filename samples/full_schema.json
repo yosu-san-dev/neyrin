@@ -259,6 +259,9 @@
         "scope",
         "tags"
       ],
+      "optional_keys": [
+        "generated"
+      ],
       "fields": {
         "scope": {
           "kind": "string"

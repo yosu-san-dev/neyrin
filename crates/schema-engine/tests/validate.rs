@@ -2,6 +2,8 @@ use schema_engine::{
     CURRENT_VERSION, SchemaError, SchemaIssue, default_schema, load_from_str, validate_schema,
 };
 
+const FULL_SCHEMA: &str = include_str!("../../../samples/full_schema.json");
+
 fn expect_issues(json: &str) -> Vec<SchemaIssue> {
     let err = load_from_str(json).expect_err("schema should fail validation");
     match err {
@@ -11,9 +13,14 @@ fn expect_issues(json: &str) -> Vec<SchemaIssue> {
 }
 
 #[test]
-fn default_schema_is_valid_and_covers_all_24_legend_types() {
-    let schema = default_schema();
-    validate_schema(&schema).expect("default schema must pass validation");
+fn default_schema_is_valid() {
+    validate_schema(&default_schema()).expect("default schema must pass validation");
+}
+
+#[test]
+fn full_schema_fixture_is_valid_and_covers_all_24_legend_types() {
+    let schema = load_from_str(FULL_SCHEMA).expect("full schema fixture must load");
+    validate_schema(&schema).expect("full schema fixture must pass validation");
     assert_eq!(schema.types.len(), 24);
 }
 

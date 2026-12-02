@@ -1,7 +1,8 @@
 use std::path::Path;
 
 use schema_engine::{
-    SchemaError, default_schema, load_from_path, load_from_str, load_from_vault, to_pretty_json,
+    SchemaError, TagTaxonomy, default_schema, load_from_path, load_from_str, load_from_vault,
+    to_pretty_json,
 };
 
 const SAMPLE: &str = include_str!("../../../samples/vault/.neyrin/schema.json");
@@ -17,12 +18,12 @@ fn sample_loads() {
 }
 
 #[test]
-fn index_without_optional_keys() {
+fn index_lists_generated_as_optional_key() {
     let schema = load_from_str(SAMPLE).expect("sample should load");
 
-    // Check that `index` has an empty `optional_keys`
+    // Generated index notes carry `generated: true`, so it must be a known key.
     let index = &schema.types["index"];
-    assert_eq!(index.optional_keys, Vec::<String>::new());
+    assert_eq!(index.optional_keys, vec!["generated".to_owned()]);
 }
 
 #[test]
@@ -60,10 +61,23 @@ fn loads_schema_from_sample_vault_on_disk() {
 }
 
 #[test]
-fn loads_default_json_from_path_and_matches_default_schema() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples/default.json");
-    let from_disk = load_from_path(&path).expect("samples/default.json should load from disk");
-    assert_eq!(from_disk, default_schema());
+fn minimal_default_has_no_types_or_tags_and_hides_dot_folders() {
+    let schema = default_schema();
+    assert!(schema.types.is_empty());
+    assert_eq!(schema.tags, TagTaxonomy::default());
+    assert!(schema.folders.contains_key(".obsidian"));
+    assert!(schema.folders.contains_key(".neyrin"));
+}
+
+#[test]
+fn full_schema_fixture_loads_from_path() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples/full_schema.json");
+    let schema = load_from_path(&path).expect("samples/full_schema.json should load from disk");
+    assert!(
+        schema.types["index"]
+            .optional_keys
+            .contains(&"generated".to_owned())
+    );
 }
 
 #[test]

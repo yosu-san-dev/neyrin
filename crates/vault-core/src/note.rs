@@ -252,3 +252,17 @@ fn extract_tags(fm: &Frontmatter) -> Vec<String> {
 fn normalize_tag(raw: &str) -> String {
     raw.strip_prefix('#').unwrap_or(raw).to_owned()
 }
+
+/// Returns the key used to compare tags. Obsidian treats `#Rust` and `#rust`
+/// as the same tag, so comparisons ignore case and a leading `#`.
+#[must_use]
+pub fn tag_key(tag: &str) -> String {
+    tag.strip_prefix('#').unwrap_or(tag).to_lowercase()
+}
+
+/// Returns `true` if `a` and `b` are the same tag in Obsidian's eyes
+/// (case-insensitive, leading `#` ignored).
+#[must_use]
+pub fn same_tag(a: &str, b: &str) -> bool {
+    tag_key(a) == tag_key(b)
+}

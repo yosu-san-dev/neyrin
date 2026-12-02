@@ -27,10 +27,14 @@ pub struct ScanResult {
     pub failures: Vec<ScanFailure>,
     /// Number of non-`.md` files encountered (e.g. images, PDFs).
     pub other_files: usize,
+    /// Vault-relative paths of symbolic links that were skipped (never followed).
+    pub skipped_symlinks: Vec<String>,
 }
 
 /// Loads `.neyrin/schema.json` from `vault_root` if it exists, or falls back to
-/// [`schema_engine::default_schema`] if the file has not been created yet.
+/// the minimal [`schema_engine::default_schema`] (no types, no tags) if the file
+/// has not been created yet. The returned `bool` is `true` when the schema came
+/// from the vault.
 ///
 /// # Errors
 ///
@@ -44,9 +48,10 @@ pub fn load_schema_or_default(vault_root: &Path) -> Result<(Schema, bool), Vault
     }
 }
 
-/// Walks `vault_root` recursively, skipping [`FolderMode::Hidden`] folders without
-/// descending into them, reading every `.md` file into a [`Note`], marking protected
-/// notes, and counting non-`.md` files separately.
+/// Walks `vault_root` recursively, skipping dot-entries (`.obsidian`, `.trash`,
+/// `.git`, ...) and [`FolderMode::Hidden`] folders without descending into them,
+/// reading every `.md` file into a [`Note`], marking protected notes, counting
+/// non-`.md` files, and recording skipped symlinks.
 ///
 /// # Errors
 ///
@@ -101,6 +106,11 @@ fn walk_dir(vault_root: &Path, dir: &Path, schema: &Schema, result: &mut ScanRes
             }
         };
 
+        // Obsidian ignores every file and folder whose name starts with `.`.
+        if entry.file_name().to_string_lossy().starts_with('.') {
+            continue;
+        }
+
         let path = entry.path();
         let rel_path = path
             .strip_prefix(vault_root)
@@ -136,6 +146,8 @@ fn walk_dir(vault_root: &Path, dir: &Path, schema: &Schema, result: &mut ScanRes
             } else {
                 result.other_files += 1;
             }
+        } else if file_type.is_symlink() {
+            result.skipped_symlinks.push(rel_path);
         }
     }
 }

@@ -77,9 +77,12 @@ fn folder_matching_is_case_insensitive() {
 #[test]
 fn excluded_paths_match_prefixes_and_exact_files_without_false_positives() {
     let mut schema = default_schema();
+    schema
+        .excluded_paths
+        .push("08 Echoes of The Torn/Manuscript/*".to_owned());
     schema.excluded_paths.push("AGENTS.md".to_owned());
 
-    // Matches "08 Echoes of The Torn/Manuscript/*" from default_schema()
+    // Folder wildcard entry
     assert!(is_excluded(
         "08 Echoes of The Torn/Manuscript/Chapter 1.md",
         &schema
@@ -99,4 +102,29 @@ fn excluded_paths_match_prefixes_and_exact_files_without_false_positives() {
     assert!(is_excluded("AGENTS.md", &schema));
     assert!(is_excluded("agents.md", &schema));
     assert!(!is_excluded("01 Projects/Good Project.md", &schema));
+}
+
+#[test]
+fn every_dot_folder_is_hidden_even_without_a_schema_rule() {
+    let mut schema = default_schema();
+    schema.folders.clear();
+
+    assert_eq!(mode_for(".trash/old.md", &schema), FolderMode::Hidden);
+    assert_eq!(mode_for(".git/config", &schema), FolderMode::Hidden);
+    assert_eq!(
+        mode_for("01 Projects/.cache/x.md", &schema),
+        FolderMode::Hidden
+    );
+    assert_eq!(mode_for("01 Projects/x.md", &schema), FolderMode::Normal);
+
+    // A schema rule cannot make a dot-folder visible: Obsidian ignores it anyway.
+    schema.folders.insert(
+        ".trash".to_owned(),
+        FolderRule {
+            mode: FolderMode::Normal,
+            color: None,
+            generate_index: false,
+        },
+    );
+    assert_eq!(mode_for(".trash/old.md", &schema), FolderMode::Hidden);
 }

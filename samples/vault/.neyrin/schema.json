@@ -31,6 +31,9 @@
             "required_keys": [
                 "scope",
                 "tags"
+            ],
+            "optional_keys": [
+                "generated"
             ]
         }
     },

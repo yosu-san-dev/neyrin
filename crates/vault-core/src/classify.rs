@@ -3,7 +3,7 @@
 
 use schema_engine::{FieldKind, NoteType, Schema, TagRule};
 
-use crate::note::{Note, SplitKind};
+use crate::note::{Note, SplitKind, same_tag};
 use crate::yaml::{Frontmatter, Value};
 
 /// Severity of a classification issue.
@@ -30,7 +30,8 @@ pub enum IssueCode {
     InvalidYaml,
     /// Frontmatter is missing `type` or names a `type` not defined in the schema.
     UnknownType,
-    /// A key listed in `required_keys` is missing.
+    /// A key listed in `required_keys` is missing, or a key whose
+    /// `required_when` condition holds is missing.
     MissingKey,
     /// A field's value is not in its `allowed_values` list.
     InvalidValue,
@@ -38,7 +39,8 @@ pub enum IssueCode {
     WrongKind,
     /// A field was left empty when `allow_empty` is `false`.
     EmptyValue,
-    /// A conditional field violated its `required_when` constraint.
+    /// A conditional field is present although its `required_when` condition
+    /// does not hold (warning). A missing one is reported as [`IssueCode::MissingKey`].
     RequiredWhen,
     /// A note's `tags` violated its type's `tag_rule`.
     InvalidTag,
@@ -284,30 +286,55 @@ fn check_fields(fm: &Frontmatter, note_type: &NoteType, issues: &mut Vec<Issue>)
             ));
         }
 
-        if let Some(cond) = &field_def.required_when {
-            let sibling_matches = fm
-                .get(&cond.field)
-                .and_then(scalar_str)
-                .is_some_and(|v| v == cond.equals);
-            if !sibling_matches {
-                issues.push(Issue::new(
-                    IssueCode::RequiredWhen,
-                    Severity::Error,
-                    Some(key),
-                    format!(
-                        "key {key:?} is only valid when {:?} is {:?}",
-                        cond.field, cond.equals
-                    ),
-                ));
-            }
+        // Reverse direction of `required_when`: the key is present although its
+        // condition does not hold (e.g. `completed` on a project that isn't done).
+        if let Some(cond) = &field_def.required_when
+            && !condition_holds(fm, &cond.field, &cond.equals)
+        {
+            issues.push(Issue::new(
+                IssueCode::RequiredWhen,
+                Severity::Warning,
+                Some(key),
+                format!(
+                    "key {key:?} is only expected when {:?} is {:?}",
+                    cond.field, cond.equals
+                ),
+            ));
         }
     }
+
+    // Main direction of `required_when`: the condition holds, so the key is
+    // required (e.g. `status: done` requires `completed`). Keys already in
+    // `required_keys` were reported above.
+    for (key, field_def) in &note_type.fields {
+        if let Some(cond) = &field_def.required_when
+            && fm.get(key).is_none()
+            && !note_type.required_keys.contains(key)
+            && condition_holds(fm, &cond.field, &cond.equals)
+        {
+            issues.push(Issue::new(
+                IssueCode::MissingKey,
+                Severity::Error,
+                Some(key),
+                format!(
+                    "missing key {key:?} (required when {:?} is {:?})",
+                    cond.field, cond.equals
+                ),
+            ));
+        }
+    }
+}
+
+fn condition_holds(fm: &Frontmatter, field: &str, equals: &str) -> bool {
+    fm.get(field)
+        .and_then(scalar_str)
+        .is_some_and(|v| v == equals)
 }
 
 fn check_tags(note: &Note, note_type: &NoteType, schema: &Schema, issues: &mut Vec<Issue>) {
     let mut forbidden_set = Vec::new();
     for tag in &note.tags {
-        if schema.tags.forbidden_tags.iter().any(|f| f == tag) {
+        if schema.tags.forbidden_tags.iter().any(|f| same_tag(f, tag)) {
             forbidden_set.push(tag.as_str());
             issues.push(Issue::new(
                 IssueCode::ForbiddenTag,
@@ -338,7 +365,11 @@ fn check_tags(note: &Note, note_type: &NoteType, schema: &Schema, issues: &mut V
                     format!("expected exactly 1 folder tag, found {}", note.tags.len()),
                 ));
             } else if !schema.tags.folder_tags.is_empty()
-                && !schema.tags.folder_tags.iter().any(|t| t == &note.tags[0])
+                && !schema
+                    .tags
+                    .folder_tags
+                    .iter()
+                    .any(|t| same_tag(t, &note.tags[0]))
             {
                 issues.push(Issue::new(
                     IssueCode::InvalidTag,
@@ -352,7 +383,7 @@ fn check_tags(note: &Note, note_type: &NoteType, schema: &Schema, issues: &mut V
             if !schema.tags.role_tags.is_empty() {
                 for tag in &note.tags {
                     if !forbidden_set.contains(&tag.as_str())
-                        && !schema.tags.role_tags.iter().any(|r| r == tag)
+                        && !schema.tags.role_tags.iter().any(|r| same_tag(r, tag))
                     {
                         issues.push(Issue::new(
                             IssueCode::InvalidTag,
@@ -369,7 +400,7 @@ fn check_tags(note: &Note, note_type: &NoteType, schema: &Schema, issues: &mut V
                 if forbidden_set.contains(&tag.as_str()) {
                     continue;
                 }
-                if schema.tags.folder_tags.iter().any(|f| f == tag) {
+                if schema.tags.folder_tags.iter().any(|f| same_tag(f, tag)) {
                     issues.push(Issue::new(
                         IssueCode::InvalidTag,
                         Severity::Error,
@@ -377,7 +408,7 @@ fn check_tags(note: &Note, note_type: &NoteType, schema: &Schema, issues: &mut V
                         format!("folder tag {tag:?} is only allowed on index notes"),
                     ));
                 } else if !schema.tags.topical_tags.is_empty()
-                    && !schema.tags.topical_tags.contains_key(tag)
+                    && !schema.tags.topical_tags.keys().any(|t| same_tag(t, tag))
                 {
                     issues.push(Issue::new(
                         IssueCode::UndefinedTag,
@@ -476,17 +507,42 @@ fn matches_kind(value: &Value, kind: FieldKind) -> bool {
     }
 }
 
-/// Validates `YYYY-MM-DD`.
+/// Validates `YYYY-MM-DD` as a real calendar date (`2026-02-31` is rejected,
+/// `2028-02-29` is accepted).
 #[must_use]
 pub fn is_valid_date(s: &str) -> bool {
     let b = s.as_bytes();
     if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
         return false;
     }
-    let year_ok = b[0..4].iter().all(u8::is_ascii_digit);
-    let month: Option<u8> = s[5..7].parse().ok();
-    let day: Option<u8> = s[8..10].parse().ok();
-    year_ok && matches!(month, Some(1..=12)) && matches!(day, Some(1..=31))
+    let all_digits = [&b[0..4], &b[5..7], &b[8..10]]
+        .iter()
+        .all(|part| part.iter().all(u8::is_ascii_digit));
+    if !all_digits {
+        return false;
+    }
+
+    let (Ok(year), Ok(month), Ok(day)) = (
+        s[0..4].parse::<u32>(),
+        s[5..7].parse::<u32>(),
+        s[8..10].parse::<u32>(),
+    ) else {
+        return false;
+    };
+    (1..=days_in_month(year, month)).contains(&day)
+}
+
+/// Days in `month` of `year` (Gregorian), or 0 for an invalid month.
+const fn days_in_month(year: u32, month: u32) -> u32 {
+    match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400)) => {
+            29
+        }
+        2 => 28,
+        _ => 0,
+    }
 }
 
 /// Validates an unquoted 4-digit year (`YYYY`).

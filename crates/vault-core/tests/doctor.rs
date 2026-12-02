@@ -33,7 +33,7 @@ fn doctor_report_groups_sorts_errors_first_and_suggests_safe_fixes() {
         .expect("Blank Line Before.md should be in report");
     assert_eq!(blank.fixes, vec![Fix::RemoveBlankLinesBefore]);
 
-    // Missing Keys.md gets AddKey { key: "status", value: "idea" }
+    // Missing Keys.md gets an empty `status:` to fill in, never a guessed value
     let missing_keys = report
         .entries
         .iter()
@@ -43,7 +43,7 @@ fn doctor_report_groups_sorts_errors_first_and_suggests_safe_fixes() {
         missing_keys.fixes,
         vec![Fix::AddKey {
             key: "status".to_owned(),
-            value: "idea".to_owned(),
+            value: String::new(),
         }]
     );
 

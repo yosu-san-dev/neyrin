@@ -17,7 +17,7 @@ pub enum Fix {
     AddKey {
         /// Frontmatter key to add (e.g. `status`, `tags`).
         key: String,
-        /// Suggested value to insert (e.g. `idea`, `[]`).
+        /// Value to insert as raw YAML: `[]` for list keys, empty otherwise.
         value: String,
     },
 }
@@ -153,24 +153,26 @@ fn suggest_fixes(note: &Note, issues: &[Issue], schema: &Schema) -> Vec<Fix> {
     fixes
 }
 
+/// Never guesses a value: a missing `status` stays empty (`status:`) for the
+/// user to fill in, rather than becoming the first allowed value. Only list
+/// keys get `[]`, since an empty list carries no claim.
 fn suggested_value_for_key(note: &Note, key: &str, schema: &Schema) -> String {
     if key == "tags" {
         return "[]".to_owned();
     }
 
-    if let Some(type_name) = note.note_type.as_deref()
-        && let Some(note_type) = schema.types.get(type_name)
-        && let Some(field_def) = note_type.fields.get(key)
-    {
-        if let Some(first) = field_def.allowed_values.first() {
-            return first.clone();
-        }
-        if field_def.kind == FieldKind::StringList {
-            return "[]".to_owned();
-        }
-    }
+    let is_list_field = note
+        .note_type
+        .as_deref()
+        .and_then(|type_name| schema.types.get(type_name))
+        .and_then(|note_type| note_type.fields.get(key))
+        .is_some_and(|field_def| field_def.kind == FieldKind::StringList);
 
-    String::new()
+    if is_list_field {
+        "[]".to_owned()
+    } else {
+        String::new()
+    }
 }
 
 fn parent_folder(rel_path: &str) -> &str {

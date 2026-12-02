@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, HashMap};
 use schema_engine::Schema;
 
 use crate::folders::normalize_path;
-use crate::note::Note;
+use crate::note::{Note, same_tag, tag_key};
 use crate::scanner::ScanResult;
 
 /// Indexed collection of all notes in an open vault.
@@ -55,7 +55,11 @@ impl Catalog {
             catalog.by_folder.entry(folder).or_default().push(idx);
 
             for tag in &note.tags {
-                catalog.by_tag.entry(tag.clone()).or_default().push(idx);
+                // `Rust` and `rust` on the same note count once.
+                let notes_with_tag = catalog.by_tag.entry(tag_key(tag)).or_default();
+                if notes_with_tag.last() != Some(&idx) {
+                    notes_with_tag.push(idx);
+                }
             }
         }
 
@@ -113,12 +117,11 @@ impl Catalog {
             .map_or_else(Vec::new, |indices| self.resolve(indices))
     }
 
-    /// Looks up all notes carrying `tag` (an optional leading `#` is ignored).
+    /// Looks up all notes carrying `tag` (case-insensitive, an optional leading `#` is ignored).
     #[must_use]
     pub fn by_tag(&self, tag: &str) -> Vec<&Note> {
-        let clean = tag.strip_prefix('#').unwrap_or(tag);
         self.by_tag
-            .get(clean)
+            .get(&tag_key(tag))
             .map_or_else(Vec::new, |indices| self.resolve(indices))
     }
 
@@ -131,7 +134,8 @@ impl Catalog {
             .collect()
     }
 
-    /// Returns a sorted map of `tag -> count` across all notes.
+    /// Returns a sorted map of `tag -> count` across all notes. Tags are merged
+    /// case-insensitively (as Obsidian does), so keys are lowercase.
     #[must_use]
     pub fn tag_counts(&self) -> BTreeMap<&str, usize> {
         self.by_tag
@@ -142,8 +146,9 @@ impl Catalog {
 
     /// Returns tags used in non-protected notes that are missing from `schema.tags`
     /// (`folder_tags`, `topical_tags`, and `role_tags`), mapped to their usage counts.
+    /// Comparison ignores case; keys are lowercase.
     #[must_use]
-    pub fn undefined_tags(&self, schema: &Schema) -> BTreeMap<&str, usize> {
+    pub fn undefined_tags(&self, schema: &Schema) -> BTreeMap<String, usize> {
         let mut counts = BTreeMap::new();
 
         for note in &self.notes {
@@ -152,7 +157,7 @@ impl Catalog {
             }
             for tag in &note.tags {
                 if !is_defined_tag(tag, schema) {
-                    *counts.entry(tag.as_str()).or_insert(0) += 1;
+                    *counts.entry(tag_key(tag)).or_insert(0) += 1;
                 }
             }
         }
@@ -170,7 +175,7 @@ fn parent_folder(rel_path: &str) -> &str {
 }
 
 fn is_defined_tag(tag: &str, schema: &Schema) -> bool {
-    schema.tags.topical_tags.contains_key(tag)
-        || schema.tags.folder_tags.iter().any(|t| t == tag)
-        || schema.tags.role_tags.iter().any(|t| t == tag)
+    schema.tags.topical_tags.keys().any(|t| same_tag(t, tag))
+        || schema.tags.folder_tags.iter().any(|t| same_tag(t, tag))
+        || schema.tags.role_tags.iter().any(|t| same_tag(t, tag))
 }

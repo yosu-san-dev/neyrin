@@ -4,20 +4,14 @@ use std::path::Path;
 use std::process;
 
 use vault_core::{
-    Catalog, Fix, Severity, Split, WriteOutcome, apply_fix, diagnose, load_schema_or_default,
-    scan_vault, split_frontmatter, write_note,
+    Catalog, Fix, Schema, Severity, Split, WriteOutcome, apply_fix, diagnose,
+    load_schema_or_default, scan_vault, split_frontmatter, write_note,
 };
 
 pub fn run(vault_path: &str) {
     let root = Path::new(vault_path);
 
-    let (schema, from_vault) = match load_schema_or_default(root) {
-        Ok(result) => result,
-        Err(err) => {
-            eprintln!("Error loading schema: {err}");
-            process::exit(1);
-        }
-    };
+    let schema = load_vault_schema(root);
 
     let scan = match scan_vault(root, &schema) {
         Ok(result) => result,
@@ -31,9 +25,6 @@ pub fn run(vault_path: &str) {
     let report = diagnose(&catalog, &schema);
 
     println!("Doctor report: {vault_path}");
-    if !from_vault {
-        println!("Schema: default (no .neyrin/schema.json found)");
-    }
     println!();
     println!("Summary:");
     println!("  total notes: {}", report.total_notes);
@@ -76,6 +67,9 @@ pub fn run(vault_path: &str) {
                     Fix::RemoveBlankLinesBefore => {
                         println!("    -> fix: remove leading blank lines before `---`");
                     }
+                    Fix::AddKey { key, value } if value.is_empty() => {
+                        println!("    -> fix: add empty `{key}:` for you to fill in");
+                    }
                     Fix::AddKey { key, value } => {
                         println!("    -> fix: add `{key}: {value}`");
                     }
@@ -88,13 +82,7 @@ pub fn run(vault_path: &str) {
 pub fn run_fix(vault_path: &str, note_rel_path: &str) {
     let root = Path::new(vault_path);
 
-    let (schema, _) = match load_schema_or_default(root) {
-        Ok(result) => result,
-        Err(err) => {
-            eprintln!("Error loading schema: {err}");
-            process::exit(1);
-        }
-    };
+    let schema = load_vault_schema(root);
 
     let scan = match scan_vault(root, &schema) {
         Ok(result) => result,
@@ -161,6 +149,25 @@ pub fn run_fix(vault_path: &str, note_rel_path: &str) {
         Ok(WriteOutcome::Unchanged) => println!("No changes needed for '{}'.", note.rel_path),
         Err(err) => {
             eprintln!("Failed to write '{}': {err}", note.rel_path);
+            process::exit(1);
+        }
+    }
+}
+
+/// Loads the vault's own `.neyrin/schema.json`, exiting if it is missing or invalid.
+/// The Doctor never judges notes by rules the user did not write.
+fn load_vault_schema(root: &Path) -> Schema {
+    match load_schema_or_default(root) {
+        Ok((schema, true)) => schema,
+        Ok((_, false)) => {
+            eprintln!(
+                "No .neyrin/schema.json in '{}'. The Doctor checks notes against your own schema; create one first.",
+                root.display()
+            );
+            process::exit(1);
+        }
+        Err(err) => {
+            eprintln!("Error loading schema: {err}");
             process::exit(1);
         }
     }
