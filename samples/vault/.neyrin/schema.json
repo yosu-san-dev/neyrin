@@ -1,0 +1,38 @@
+{
+    "version": 1,
+    "types": {
+        "project": {
+            "color": "#001100",
+            "description": "Efforts with a goal and an end",
+            "required_keys": [
+                "tags",
+                "status"
+            ],
+            "optional_keys": [
+                "completed",
+                "repo",
+                "stack"
+            ],
+            "fields": {
+                "status": {
+                    "allowed_values": [
+                        "idea",
+                        "queue",
+                        "active",
+                        "done",
+                        "dropped"
+                    ]
+                }
+            }
+        },
+        "index": {
+            "color": "#001100",
+            "description": "Folder index note",
+            "required_keys": [
+                "scope",
+                "tags"
+            ]
+        }
+    }
+}
+

@@ -1,0 +1,14 @@
+[package]
+name = "schema-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The rulebook and schema engine for neyrin."
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
+

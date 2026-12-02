@@ -1,0 +1,24 @@
+# Rust build artifacts
+/target/
+
+# Local environment overrides (never commit secrets or machine-specific paths)
+.env
+.env.local
+
+# Local test vault copies (keep real/copied vaults out of this repo)
+test-vault/
+
+# Future frontend / Tauri build artifacts
+node_modules/
+dist/
+
+# Editor & IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*.exe
+
+# OS files
+.DS_Store
+Thumbs.db

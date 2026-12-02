@@ -1,0 +1,730 @@
+{
+  "version": 1,
+  "types": {
+    "analysis": {
+      "color": "#34495E",
+      "description": "Structured deep-dive dissecting a system or topic",
+      "required_keys": [
+        "tags"
+      ],
+      "optional_keys": [
+        "date"
+      ],
+      "fields": {
+        "date": {
+          "kind": "date"
+        },
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "topical"
+    },
+    "area": {
+      "color": "#16A085",
+      "description": "An ongoing responsibility with no finish line",
+      "required_keys": [
+        "status",
+        "tags"
+      ],
+      "fields": {
+        "status": {
+          "kind": "string",
+          "allowed_values": [
+            "active",
+            "maintenance",
+            "paused"
+          ]
+        },
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "topical",
+      "folders": [
+        "02 Areas/"
+      ]
+    },
+    "character": {
+      "color": "#AD1457",
+      "description": "Echoes of The Torn character note",
+      "required_keys": [
+        "scenario",
+        "status",
+        "tags"
+      ],
+      "fields": {
+        "scenario": {
+          "kind": "scenario-ref"
+        },
+        "status": {
+          "kind": "string",
+          "allowed_values": [
+            "alive",
+            "dead",
+            "unknown"
+          ]
+        },
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "role-only"
+    },
+    "course": {
+      "color": "#E67E22",
+      "description": "A course with a fixed curriculum",
+      "required_keys": [
+        "status",
+        "tags"
+      ],
+      "fields": {
+        "status": {
+          "kind": "string",
+          "allowed_values": [
+            "active",
+            "done",
+            "dropped"
+          ]
+        },
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "topical",
+      "folders": [
+        "05 Courses/",
+        "04 Archive/Courses/"
+      ]
+    },
+    "daily-log": {
+      "color": "#5C6BC0",
+      "description": "Daily log note",
+      "required_keys": [
+        "status",
+        "date",
+        "week",
+        "month",
+        "quarter",
+        "year",
+        "tags"
+      ],
+      "fields": {
+        "date": {
+          "kind": "date"
+        },
+        "month": {
+          "kind": "month-code"
+        },
+        "quarter": {
+          "kind": "quarter-code"
+        },
+        "status": {
+          "kind": "string",
+          "allowed_values": [
+            "logged",
+            "rest-day",
+            "no-activity",
+            "no-entry",
+            "paused"
+          ]
+        },
+        "tags": {
+          "kind": "string-list",
+          "allow_empty": true
+        },
+        "week": {
+          "kind": "week-code"
+        },
+        "year": {
+          "kind": "year"
+        }
+      },
+      "tag_rule": "empty",
+      "folders": [
+        "12 Reports/02 Daily Logs/{year}/{month}"
+      ]
+    },
+    "daily-report": {
+      "color": "#3F51B5",
+      "description": "Daily evaluation report",
+      "required_keys": [
+        "date",
+        "week",
+        "month",
+        "quarter",
+        "year",
+        "tags"
+      ],
+      "fields": {
+        "date": {
+          "kind": "date"
+        },
+        "month": {
+          "kind": "month-code"
+        },
+        "quarter": {
+          "kind": "quarter-code"
+        },
+        "tags": {
+          "kind": "string-list",
+          "allow_empty": true
+        },
+        "week": {
+          "kind": "week-code"
+        },
+        "year": {
+          "kind": "year"
+        }
+      },
+      "tag_rule": "empty"
+    },
+    "evaluation": {
+      "color": "#C0392B",
+      "description": "Verdict-oriented assessment of a body of work",
+      "required_keys": [
+        "tags"
+      ],
+      "optional_keys": [
+        "date"
+      ],
+      "fields": {
+        "date": {
+          "kind": "date"
+        },
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "topical"
+    },
+    "history": {
+      "color": "#880E4F",
+      "description": "Echoes of The Torn history note",
+      "required_keys": [
+        "scenario",
+        "tags"
+      ],
+      "fields": {
+        "scenario": {
+          "kind": "scenario-ref"
+        },
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "role-only"
+    },
+    "idea": {
+      "color": "#F5A623",
+      "description": "Captured ideas not yet promoted to projects",
+      "required_keys": [
+        "status",
+        "tags"
+      ],
+      "optional_keys": [
+        "category",
+        "date"
+      ],
+      "fields": {
+        "category": {
+          "kind": "string"
+        },
+        "date": {
+          "kind": "date"
+        },
+        "status": {
+          "kind": "string",
+          "allowed_values": [
+            "idea",
+            "exploring",
+            "promoted",
+            "dropped"
+          ]
+        },
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "topical",
+      "folders": [
+        "01 Projects/",
+        "04 Archive/Ideas/"
+      ]
+    },
+    "index": {
+      "color": "#607D8B",
+      "description": "Folder index notes",
+      "required_keys": [
+        "scope",
+        "tags"
+      ],
+      "fields": {
+        "scope": {
+          "kind": "string"
+        },
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "exactly-one-folder-tag"
+    },
+    "locations": {
+      "color": "#6A1B9A",
+      "description": "Echoes of The Torn locations note",
+      "required_keys": [
+        "scenario",
+        "tags"
+      ],
+      "fields": {
+        "scenario": {
+          "kind": "scenario-ref"
+        },
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "role-only"
+    },
+    "mechanic": {
+      "color": "#D35400",
+      "description": "Rules or system reference for a fictional world or game",
+      "required_keys": [
+        "tags"
+      ],
+      "fields": {
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "topical"
+    },
+    "monthly-report": {
+      "color": "#303F9F",
+      "description": "Monthly evaluation report",
+      "required_keys": [
+        "month",
+        "quarter",
+        "year",
+        "tags"
+      ],
+      "fields": {
+        "month": {
+          "kind": "month-code"
+        },
+        "quarter": {
+          "kind": "quarter-code"
+        },
+        "tags": {
+          "kind": "string-list",
+          "allow_empty": true
+        },
+        "year": {
+          "kind": "year"
+        }
+      },
+      "tag_rule": "empty"
+    },
+    "navigator": {
+      "color": "#4A148C",
+      "description": "Echoes of The Torn navigator note",
+      "required_keys": [
+        "scenario",
+        "tags"
+      ],
+      "fields": {
+        "scenario": {
+          "kind": "scenario-ref"
+        },
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "role-only"
+    },
+    "note": {
+      "color": "#7F8C8D",
+      "description": "Personal writing and thinking",
+      "required_keys": [
+        "tags"
+      ],
+      "fields": {
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "topical",
+      "folders": [
+        "07 Notes/"
+      ]
+    },
+    "plan": {
+      "color": "#9B59B6",
+      "description": "A plan not yet executed, or archived once it has been",
+      "required_keys": [
+        "status",
+        "tags"
+      ],
+      "optional_keys": [
+        "date"
+      ],
+      "fields": {
+        "date": {
+          "kind": "date"
+        },
+        "status": {
+          "kind": "string",
+          "allowed_values": [
+            "draft",
+            "ready",
+            "executed",
+            "dropped"
+          ]
+        },
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "topical",
+      "folders": [
+        "01 Projects/Plans/",
+        "04 Archive/Plans/"
+      ]
+    },
+    "project": {
+      "color": "#4A90D9",
+      "description": "Active or archived projects",
+      "required_keys": [
+        "status",
+        "tags"
+      ],
+      "optional_keys": [
+        "category",
+        "date",
+        "completed",
+        "repo",
+        "stack"
+      ],
+      "fields": {
+        "category": {
+          "kind": "string"
+        },
+        "completed": {
+          "kind": "date",
+          "required_when": {
+            "field": "status",
+            "equals": "done"
+          }
+        },
+        "date": {
+          "kind": "date"
+        },
+        "repo": {
+          "kind": "url"
+        },
+        "stack": {
+          "kind": "string-list"
+        },
+        "status": {
+          "kind": "string",
+          "allowed_values": [
+            "idea",
+            "queue",
+            "active",
+            "done",
+            "dropped"
+          ]
+        },
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "topical",
+      "folders": [
+        "01 Projects/"
+      ]
+    },
+    "quarterly-report": {
+      "color": "#283593",
+      "description": "Quarterly evaluation report",
+      "required_keys": [
+        "quarter",
+        "year",
+        "tags"
+      ],
+      "fields": {
+        "quarter": {
+          "kind": "quarter-code"
+        },
+        "tags": {
+          "kind": "string-list",
+          "allow_empty": true
+        },
+        "year": {
+          "kind": "year"
+        }
+      },
+      "tag_rule": "empty"
+    },
+    "resource": {
+      "color": "#8E44AD",
+      "description": "External material, guides, lookup/legend docs",
+      "required_keys": [
+        "tags"
+      ],
+      "optional_keys": [
+        "date"
+      ],
+      "fields": {
+        "date": {
+          "kind": "date"
+        },
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "topical"
+    },
+    "study": {
+      "color": "#27AE60",
+      "description": "Personal study notes and self-directed learning",
+      "required_keys": [
+        "tags"
+      ],
+      "optional_keys": [
+        "course"
+      ],
+      "fields": {
+        "course": {
+          "kind": "string"
+        },
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "topical",
+      "folders": [
+        "06 Study/"
+      ]
+    },
+    "summary": {
+      "color": "#C2185B",
+      "description": "Echoes of The Torn scenario summary",
+      "required_keys": [
+        "scenario",
+        "tags"
+      ],
+      "fields": {
+        "scenario": {
+          "kind": "scenario-ref"
+        },
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "role-only"
+    },
+    "weekly-plan": {
+      "color": "#7E57C2",
+      "description": "Next week's draft plan",
+      "required_keys": [
+        "week",
+        "month",
+        "quarter",
+        "year",
+        "tags"
+      ],
+      "fields": {
+        "month": {
+          "kind": "month-code"
+        },
+        "quarter": {
+          "kind": "quarter-code"
+        },
+        "tags": {
+          "kind": "string-list",
+          "allow_empty": true
+        },
+        "week": {
+          "kind": "week-code"
+        },
+        "year": {
+          "kind": "year"
+        }
+      },
+      "tag_rule": "empty",
+      "folders": [
+        "12 Reports/04 Weekly Plans/"
+      ]
+    },
+    "weekly-report": {
+      "color": "#3949AB",
+      "description": "Weekly evaluation report",
+      "required_keys": [
+        "week",
+        "month",
+        "quarter",
+        "year",
+        "tags"
+      ],
+      "fields": {
+        "month": {
+          "kind": "month-code"
+        },
+        "quarter": {
+          "kind": "quarter-code"
+        },
+        "tags": {
+          "kind": "string-list",
+          "allow_empty": true
+        },
+        "week": {
+          "kind": "week-code"
+        },
+        "year": {
+          "kind": "year"
+        }
+      },
+      "tag_rule": "empty"
+    },
+    "workflow": {
+      "color": "#2980B9",
+      "description": "A repeatable process or playbook",
+      "required_keys": [
+        "tags"
+      ],
+      "fields": {
+        "tags": {
+          "kind": "string-list"
+        }
+      },
+      "tag_rule": "topical",
+      "folders": [
+        "15 Workflows/"
+      ]
+    }
+  },
+  "tags": {
+    "folder_tags": [
+      "projects",
+      "areas",
+      "resources",
+      "archive",
+      "courses",
+      "study",
+      "notes",
+      "system",
+      "reports",
+      "workflows"
+    ],
+    "topical_tags": {
+      "ai": {
+        "category": "domain"
+      },
+      "base": {
+        "category": "system"
+      },
+      "career": {
+        "category": "domain"
+      },
+      "code": {
+        "category": "code"
+      },
+      "craft": {
+        "category": "writing"
+      },
+      "games": {
+        "category": "media"
+      },
+      "learning": {
+        "category": "domain"
+      },
+      "links": {
+        "category": "system"
+      },
+      "math": {
+        "category": "domain"
+      },
+      "media": {
+        "category": "media"
+      },
+      "meta": {
+        "category": "system"
+      },
+      "methods": {
+        "category": "domain"
+      },
+      "minecraft": {
+        "category": "media"
+      },
+      "productivity": {
+        "category": "domain"
+      },
+      "prompt-engineering": {
+        "category": "domain"
+      },
+      "reading": {
+        "category": "media"
+      },
+      "scheduled": {
+        "category": "system"
+      },
+      "software-engineering": {
+        "category": "code"
+      },
+      "university": {
+        "category": "domain"
+      },
+      "valorant": {
+        "category": "media"
+      },
+      "vault": {
+        "category": "domain"
+      },
+      "writing": {
+        "category": "writing"
+      }
+    },
+    "role_tags": [
+      "mc",
+      "antagonist",
+      "traveler"
+    ],
+    "forbidden_tags": [
+      "index",
+      "daily-log",
+      "daily-report",
+      "weekly-plan",
+      "project",
+      "idea",
+      "plan",
+      "area",
+      "course",
+      "workflow",
+      "resource",
+      "character",
+      "scenario",
+      "weekly-report",
+      "quarterly-report",
+      "monthly-report",
+      "eott",
+      "location",
+      "history"
+    ]
+  },
+  "folders": {
+    ".neyrin": {
+      "mode": "hidden"
+    },
+    ".obsidian": {
+      "mode": "hidden"
+    }
+  },
+  "excluded_paths": [
+    "08 Echoes of The Torn/Manuscript/*"
+  ],
+  "plugin_keys": [
+    "excalidraw-plugin",
+    "longform"
+  ]
+}

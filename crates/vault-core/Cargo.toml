@@ -1,0 +1,12 @@
+[package]
+name = "vault-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Core library for Neyrin: vault scanning, frontmatter parsing, validation, and safe file operations."
+
+[dependencies]
+schema-engine = { path = "../schema-engine" }
+
+[lints]
+workspace = true
