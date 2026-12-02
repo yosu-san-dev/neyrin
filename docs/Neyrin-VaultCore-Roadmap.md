@@ -34,7 +34,7 @@ Stage 11 index_gen.rs            folder index notes              ★ neyrin inde
          ─────────────── backend MVP done ───────────────
 Later    names, stats, journal, watcher
 ```
-
+ 
 ★ = a CLI command you can show someone.
 
 ---

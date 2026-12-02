@@ -9,5 +9,8 @@ description = "Core library for Neyrin: vault scanning, frontmatter parsing, val
 schema-engine = { path = "../schema-engine" }
 yaml-rust2.workspace = true
 
+[dev-dependencies]
+tempfile = "3"
+
 [lints]
 workspace = true

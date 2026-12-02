@@ -33,6 +33,20 @@
                 "tags"
             ]
         }
-    }
+    },
+    "folders": {
+        ".obsidian": {
+            "mode": "hidden"
+        },
+        ".neyrin": {
+            "mode": "hidden"
+        },
+        "01 Projects": {
+            "mode": "normal",
+            "generate_index": true
+        }
+    },
+    "plugin_keys": [
+        "excalidraw-plugin"
+    ]
 }
-
